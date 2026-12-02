@@ -362,6 +362,18 @@ class SpiderStatusResponse(BaseModel):
     enabled: bool
 
 
+def remove_empty_values(values: List[str]) -> List[str]:
+    """
+    Remove empty (or whitespace-only) items from a list query parameter.
+
+    Clients such as the Swagger UI send `?territory_ids=` when an item is
+    added but left blank, which FastAPI parses as `[""]`. Without this
+    cleanup the empty string becomes a real filter and the search returns
+    no results instead of searching in all cities.
+    """
+    return [value for value in values if value.strip()]
+
+
 @app.get(
     "/gazettes",
     response_model=GazetteSearchResponse,
@@ -425,7 +437,7 @@ async def get_gazettes(
     ),
 ):
     gazette_request = GazetteRequest(
-        territory_ids=territory_ids,
+        territory_ids=remove_empty_values(territory_ids),
         published_since=published_since,
         published_until=published_until,
         scraped_since=scraped_since,
@@ -517,9 +529,9 @@ async def get_themed_excerpts(
 ):
     themed_excerpt_request = ThemedExcerptRequest(
         theme=theme,
-        entities=entities,
-        subthemes=subthemes,
-        territory_ids=territory_ids,
+        entities=remove_empty_values(entities),
+        subthemes=remove_empty_values(subthemes),
+        territory_ids=remove_empty_values(territory_ids),
         published_since=published_since,
         published_until=published_until,
         scraped_since=scraped_since,
