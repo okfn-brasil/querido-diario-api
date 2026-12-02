@@ -15,6 +15,7 @@ from aggregates import AggregatesAccessInterface
 from tests.test_helpers import (
     create_default_mocks,
     create_mock_gazette_interface,
+    create_mock_themed_excerpt_interface,
     MockSuggestionService,
 )
 
@@ -115,6 +116,43 @@ class ApiGazettesEndpointTests(TestCase):
         self.assertEqual("", interface.get_gazettes.call_args.args[0].querystring)
         self.assertIsNotNone(interface.get_gazettes.call_args.args[0].offset)
         self.assertIsNotNone(interface.get_gazettes.call_args.args[0].size)
+
+    def test_get_gazettes_with_empty_territory_ids_should_search_all_cities(self):
+        interface = create_mock_gazette_interface()
+        configure_api_app(interface, *create_default_mocks()[1:])
+        client = TestClient(app)
+        response = client.get("/gazettes", params={"territory_ids": ["", " "]})
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual([], interface.get_gazettes.call_args.args[0].territory_ids)
+
+    def test_get_gazettes_should_ignore_empty_territory_ids_among_valid_ones(self):
+        interface = create_mock_gazette_interface()
+        configure_api_app(interface, *create_default_mocks()[1:])
+        client = TestClient(app)
+        response = client.get("/gazettes", params={"territory_ids": ["", "4205902"]})
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(
+            ["4205902"], interface.get_gazettes.call_args.args[0].territory_ids
+        )
+
+    def test_get_themed_excerpts_should_ignore_empty_list_values(self):
+        mocks = create_default_mocks()
+        interface = create_mock_themed_excerpt_interface()
+        configure_api_app(mocks[0], interface, *mocks[2:])
+        client = TestClient(app)
+        response = client.get(
+            "/gazettes/by_theme/politicas_ambientais",
+            params={
+                "territory_ids": ["", "4205902"],
+                "entities": [""],
+                "subthemes": [" ", "Desmatamento"],
+            },
+        )
+        self.assertEqual(response.status_code, 200)
+        request = interface.get_themed_excerpts.call_args.args[0]
+        self.assertEqual(["4205902"], request.territory_ids)
+        self.assertEqual([], request.entities)
+        self.assertEqual(["Desmatamento"], request.subthemes)
 
     def test_get_gazettes_should_request_gazettes_to_interface_object(self):
         interface = create_mock_gazette_interface()
