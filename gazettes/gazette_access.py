@@ -265,14 +265,20 @@ class GazetteQueryBuilder(
             matched_fields.append(
                 f"{self.text_content_field}{self.text_content_exact_field_suffix}"
             )
+        # Highlight the same query on the stemmed field and the exact field.
+        highlight_query = self.build_simple_query_string_query(
+            querystring=querystring,
+            fields=matched_fields,
+        )
         text_highlight = self.build_field_highlight(
             field=self.text_content_field,
             fragment_size=excerpt_size,
             number_of_fragments=number_of_excerpts,
             pre_tags=pre_tags,
             post_tags=post_tags,
-            type="fvh",
+            type="unified",
             matched_fields=matched_fields,
+            highlight_query=highlight_query,
         )
         self.add_highlight(
             query=query,
