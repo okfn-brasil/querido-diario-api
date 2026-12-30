@@ -205,6 +205,7 @@ class HighlightMixin:
         post_tags: List[str] = [],
         type: str = "unified",
         matched_fields: List[str] = [],
+        highlight_query: Union[Dict, None] = None,
     ) -> Dict:
         field_highlight = {
             "pre_tags": pre_tags,
@@ -218,8 +219,11 @@ class HighlightMixin:
         if number_of_fragments is not None:
             field_highlight["number_of_fragments"] = number_of_fragments
 
-        if type == "fvh" and matched_fields:
+        if type in ("fvh", "unified") and matched_fields:
             field_highlight["matched_fields"] = matched_fields
+
+        if highlight_query is not None:
+            field_highlight["highlight_query"] = highlight_query
 
         return {field: field_highlight}
 
