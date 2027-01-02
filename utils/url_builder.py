@@ -112,7 +112,7 @@ def build_file_url(path_or_url: str) -> str:
         # Check if the "relative" path actually contains the endpoint domain
         # This handles cases where DB has "data.queridodiario.ok.org.br/path"
         # without protocol
-        if path.startswith(endpoint):
+        if path == endpoint or path.startswith(f"{endpoint}/"):
             # Path already contains the endpoint, just add protocol
             if endpoint_protocol is None:
                 return f"https://{path}"
@@ -137,7 +137,7 @@ def build_file_url(path_or_url: str) -> str:
         url_without_protocol = path_or_url.split("://", 1)[-1]
 
         # If URL already starts with the correct endpoint, return as-is
-        if url_without_protocol.startswith(endpoint):
+        if url_without_protocol == endpoint or url_without_protocol.startswith(f"{endpoint}/"):
             return path_or_url
 
         # Check if URL should be transformed (old storage URLs)
